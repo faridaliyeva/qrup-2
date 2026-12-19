@@ -1,0 +1,17 @@
+print(len(ham), "->", len(d), "| silinənlər:", sil, "|", d["status"].unique())
+d["gelir"] = d["say"] * d["qiymet"] # (a)
+gelir = d[d["status"] == "Çatdırıldı"].groupby("seher")["gelir"].sum().sort_values(ascending=False)
+st = d["status"].value_counts().to_frame("Say").assign(Faiz=lambda t: (100 * t["Say"] / len(d)).round(1)) # (b)
+def catdirilma_sinfi(gun): # (c)
+    return "Sürətli" if gun <= 2 else "Normal" if gun <= 4 else "Gecikmiş"
+d["catdirilma_sinfi"] = d["catdirilma_gun"].apply(catdirilma_sinfi)
+rows = [] # (d) for dövrü ilə hər şəhər üçün
+for sh in sorted(d["seher"].unique()):
+    a = d[d["seher"] == sh]
+    rows.append([sh, len(a), round(a["catdirilma_gun"].mean(), 2),
+                 (a["catdirilma_sinfi"] == "Gecikmiş").sum(), round(a["mesafe_km"].mean(), 1)])
+cat = pd.DataFrame(rows, columns=["Şəhər", "Sifariş sayı", "Orta müddət (gün)", "Gecikmiş sayı", "Orta məsafə (km)"]).sort_values("Orta müddət (gün)")
+gec = ", ".join(f"{a} ({b})" for a, b in zip(cat["Şəhər"], cat["Gecikmiş sayı"]) if b)
+qay = d[d["status"] == "Qaytarıldı"]["mehsul"].value_counts().to_frame("Qaytarılan").assign(
+    Faiz=lambda t: (100 * t["Qaytarılan"] / d["mehsul"].value_counts()).round(1)) # (e)
+print(gelir.round(2), st, cat, qay, sep="\n\n")
